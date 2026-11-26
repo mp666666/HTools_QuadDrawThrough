@@ -3,7 +3,7 @@
 # Copyright (c) 2026 HTools contributors
 """HTools Quad Draw Through for Maya 2018 and newer."""
 from __future__ import division, unicode_literals
-__version__ = '1.0.1'
+__version__ = '1.0.2'
 
 
 def show():

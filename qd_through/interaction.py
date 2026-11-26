@@ -84,7 +84,9 @@ class Controller(QtCore.QObject):
         self.cursor_active = False
         self.cursor_mode = None
         self.jobs = []
+        self.before_tool_callback = None
         self.tool_callback = None
+        self.prepared_selection = None
         self.busy = False
         self.swallow_release = False
         self.intercepting = False
@@ -135,8 +137,9 @@ class Controller(QtCore.QObject):
         QtWidgets.QApplication.instance().installEventFilter(self)
         self.jobs = [cmds.scriptJob(event=[e, self.scene_changed], protected=True)
                      for e in ('SceneOpened', 'NewSceneOpened')]
-        # API callbacks also run for scripted/marking-menu tool changes;
-        # PostToolChanged waits until the new native context has initialized.
+        # Multi-Cut chooses its retopology overlay during native setup.
+        # Setting appendMesh only in PostToolChanged is already too late.
+        self.before_tool_callback = om.MEventMessage.addEventCallback('ToolChanged', self.before_tool_change)
         self.tool_callback=om.MEventMessage.addEventCallback('PostToolChanged',self.tool_changed)
         self.jobs = [job for job in self.jobs if job is not None]
         self.status('已开启：自动跟随 Live 高模和 Quad Draw 低模。')
@@ -154,15 +157,42 @@ class Controller(QtCore.QObject):
 
     def scene_changed(self,*unused):
         self.cancel()
+        self.prepared_selection = None
         self.quad_mesh=None
         self.handoff_token+=1
         self.pending_handoff=None
         self.last_context=cmds.currentCtx() or ''
         self.tab_down=self.b_down=False
 
+    def before_tool_change(self, *unused):
+        if self.prepared_selection is not None:
+            return
+        try:
+            name = native.quad_mesh()
+            if not name:
+                return
+            mesh = Mesh(name)
+            previous = native.prepare_cut_selection(mesh)
+            self.quad_mesh = mesh
+            if previous is not None:
+                self.prepared_selection = (mesh, previous)
+        except (RuntimeError, ValueError):
+            # The build object can be deleted while leaving Quad Draw.
+            return
+
+    def finish_preparation(self, entering_cut):
+        prepared = self.prepared_selection
+        self.prepared_selection = None
+        if prepared is not None and not entering_cut:
+            try:
+                native.restore_cut_selection(*prepared)
+            except (RuntimeError, ValueError):
+                pass  # The saved mesh or selection was deleted.
+
     def tool_changed(self,*unused):
         previous=self.last_context
         current=cmds.currentCtx() or ''
+        self.finish_preparation('multicut' in current.lower())
         self.last_context=current
         self.handoff_token+=1
         self.pending_handoff=None
@@ -227,6 +257,7 @@ class Controller(QtCore.QObject):
 
     def stop(self,preserve_cache=False):
         global CACHED_TARGETS
+        self.finish_preparation(False)
         self.cancel()
         self.handoff_token+=1
         self.quad_mesh=None
@@ -242,6 +273,9 @@ class Controller(QtCore.QObject):
             if cmds.scriptJob(exists=job):
                 cmds.scriptJob(kill=job, force=True)
         self.jobs = []
+        if self.before_tool_callback is not None:
+            om.MMessage.removeCallback(self.before_tool_callback)
+            self.before_tool_callback = None
         if self.tool_callback is not None:
             om.MMessage.removeCallback(self.tool_callback)
             self.tool_callback=None

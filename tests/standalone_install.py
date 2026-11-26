@@ -35,7 +35,7 @@ def run():
         folder=tempfile.mkdtemp(prefix='standalone_drop_%s_'%YEAR,dir=OUTPUT)
         source=os.path.join(folder,'中文 安装包')
         os.makedirs(source)
-        installer='HTools_QuadDrawThrough_v1.0.1_Install.mel'
+        installer='HTools_QuadDrawThrough_v1.0.2_Install.mel'
         shutil.copy2(os.path.join(ROOT,installer),os.path.join(source,installer))
         assert os.listdir(source)==[installer]
         view=omui.M3dView.getM3dViewFromModelPanel('modelPanel4')
@@ -61,7 +61,7 @@ def run():
         path=os.path.join(source,installer)
         with io.open(path,'r',encoding='ascii') as stream:mel.eval(stream.read())
         import qd_through
-        assert qd_through.__version__=='1.0.1'
+        assert qd_through.__version__=='1.0.2'
         assert qd_through.ui.WINDOW.isVisible()
         assert result['dialogs'] and '安装成功' in result['dialogs'][-1]['title'],result['dialogs']
         qd_through.toggle()

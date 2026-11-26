@@ -83,14 +83,15 @@ def quad_mesh():
     return context_mesh()
 
 
-def selection_allows(mesh):
-    """Do not replace an explicit selection/highlight on any other object."""
+def selection_allows(mesh, references=()):
+    """Check both the object/component selection and the highlighted meshes."""
     nodes=(cmds.ls(selection=True,objectsOnly=True,long=True) or [])
     nodes+=(cmds.ls(hilite=True,long=True) or [])
-    name=mesh.name
+    allowed = set(references)
+    allowed.add(mesh.name)
     for node in nodes:
         try:
-            if mesh_path(node).fullPathName()!=name:
+            if mesh_path(node).fullPathName() not in allowed:
                 return False
         except (RuntimeError,ValueError):
             return False
@@ -113,13 +114,46 @@ def current_meshes():
     return (low[0] if len(low) == 1 else None), high
 
 
+def _object_path(mesh):
+    path = mesh.path
+    path.pop()
+    return path.fullPathName()
+
+
+def _select_object(mesh):
+    selected = legacy.MSelectionList()
+    selected.add(_object_path(mesh))
+    legacy.MGlobal.setActiveSelectionList(selected)
+
+
+def prepare_cut_selection(mesh):
+    """Let the incoming tool initialize with the editable low-poly object."""
+    selected = cmds.ls(selection=True, long=True) or []
+    if selected in ([_object_path(mesh)], [mesh.name]):
+        return None
+    references = _shapes(cmds.ls(live=True, long=True) or [])
+    if not references or mesh.name in references or not selection_allows(mesh, references):
+        return None
+    active = legacy.MSelectionList()
+    hilite = legacy.MSelectionList()
+    legacy.MGlobal.getActiveSelectionList(active)
+    legacy.MGlobal.getHiliteList(hilite)
+    _select_object(mesh)
+    return active, hilite
+
+
+def restore_cut_selection(mesh, previous):
+    # The outgoing context is still current in ToolChanged. If the incoming
+    # tool is not Multi-Cut, release only a selection we still own.
+    if cmds.ls(selection=True, long=True) in ([_object_path(mesh)], [mesh.name]):
+        active, hilite = previous
+        legacy.MGlobal.setActiveSelectionList(active)
+        legacy.MGlobal.setHiliteList(hilite)
+
+
 def select_for_tool(mesh):
     """Restore the build object without adding a selection-only undo entry."""
-    path=mesh.path
-    path.pop()
-    selected=legacy.MSelectionList()
-    selected.add(path.fullPathName())
-    legacy.MGlobal.setActiveSelectionList(selected)
+    _select_object(mesh)
     # The tool's internal build object is separate from active selection.
     # PostToolChanged has already initialized Multi-Cut with an empty object;
     # provide the same native build mesh it receives from a normal selection.

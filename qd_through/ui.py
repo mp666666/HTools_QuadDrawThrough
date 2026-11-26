@@ -38,7 +38,7 @@ class Window(QtWidgets.QDialog):
     def __init__(self):
         parent = wrapInstance(int(omui.MQtUtil.mainWindow()), QtWidgets.QWidget)
         super(Window,self).__init__(parent)
-        self.setWindowTitle('HTools_QuadDrawThrough 1.0.1 — Maya %s'%MAYA_YEAR)
+        self.setWindowTitle('HTools_QuadDrawThrough 1.0.2 — Maya %s'%MAYA_YEAR)
         self.setMinimumWidth(450)
         self.setWindowFlags(QtCore.Qt.WindowType.Dialog |
             QtCore.Qt.WindowType.WindowTitleHint |

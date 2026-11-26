@@ -13,6 +13,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 SUITES = {
+    "multicut": ("multicut_gui", "multicut_result_*.json"),
     "regressions": ("regression_gui", "regression_result_*.json"),
     "installer": ("standalone_install", "standalone_drop_*_result.json"),
     "gui": ("gui_smoke", "gui_result_*_v10.json"),

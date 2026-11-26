@@ -1,6 +1,15 @@
 # Validation / 验证记录
 
-**1.0.1 · Windows · 2026-11-26**
+## 1.0.2 · Windows · 2026-11-26
+
+Maya 2018 and Maya 2027 each passed 77 core and 7 installer checks. In both Chinese interfaces the new viewport regression exercised the native marking-menu command with Object X symmetry and a Live mesh in front of the editable mesh. Two clicks and Enter split the low mesh from 9 to 11 faces. The Live mesh kept its 36 faces. The test compared rendered colors before and after cutting and checked that returning to Quad Draw kept the same editable mesh.
+
+两个端点均通过 77 项核心检查和 7 项安装检查。在中文 Maya 2018 和 2027 中，新增的视口测试使用原生标记菜单调用的多切割命令。开启对象 X 对称后，在 Live 高模遮挡下点击两条低模边并回车，低模由 9 面变成 11 面，高模保持 36 面。测试比较了工具切换及提交切割前后的实际视口颜色，并确认切回四边形绘制时仍能编辑同一低模。
+
+The viewport checks cover empty selection, a low-poly component, the Live reference alone, and mixed low / Live selection. Each run uses a synthetic scene.
+视口测试覆盖空选择、低模组件、仅选 Live 高模及高低模混选四种状态，均使用独立的测试场景。
+
+## 1.0.1 · Windows · 2026-11-26
 
 | Environment / 环境 | Core / 核心 | Installer / 安装 | GUI | Fix regressions / 修复回归 |
 | --- | --- | --- | --- | --- |

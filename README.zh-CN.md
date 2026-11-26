@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**1.0.1 · 适配目标 Maya 2018–2027 · MIT 许可证**
+**1.0.2 · 适配目标 Maya 2018–2027 · MIT 许可证**
 
 Maya 原生 **Quad Draw（四边形绘制）** 的可开关辅助工具。高模有厚度或叠层、遮住低模点时，仍可优先拾取和拖动，并可沿附近曲面松弛。保持 **Make Live → 选择低模 → Quad Draw** 的流程，无需删除内层或逐笔手动投射。
 ## 开发协助 / Development assistance
@@ -13,7 +13,7 @@ Developed, debugged, and tested with assistance from OpenAI CodexGPT.
 
 ## 安装
 
-1. 下载 [HTools_QuadDrawThrough_v1.0.1_Install.mel](HTools_QuadDrawThrough_v1.0.1_Install.mel)，在 GitHub 文件页点击 **Download raw file（下载原始文件）**，也可从源码 ZIP 中解压。
+1. 下载 [HTools_QuadDrawThrough_v1.0.2_Install.mel](HTools_QuadDrawThrough_v1.0.2_Install.mel)，在 GitHub 文件页点击 **Download raw file（下载原始文件）**，也可从源码 ZIP 中解压。
 2. 将 `.mel` 拖入 Maya 视口，出现成功提示和 **QD OFF / QD ON** 工具架按钮。
 3. **单击开关，双击设置**。关闭设置窗口不会停用辅助。
 
@@ -45,7 +45,7 @@ MEL 自带运行代码和许可证，可单独复制到其他电脑，不依赖�
 
 点拾取范围可调为 **3–300 屏幕像素**。面板还可调松弛半径、强度、贴合模式和偏移；偏移为厘米。“额外锁住边界点”可能排除所有可松弛顶点。小圆指针不表示笔刷范围。
 
-Quad Draw 与多切割之间切换会保留低模对象，包括空选择和点组件选择状态；明确选择其他网格时以用户选择为准。
+通过标记菜单从 Quad Draw 切到多切割后，仍能透过 Live 高模看到低模边线和拓扑叠色。普通选择为空、选中低模组件或混入 Live 参考面时均可切换。明确选择其他可编辑网格时，以新选择为准。
 
 ## 兼容范围与限制
 

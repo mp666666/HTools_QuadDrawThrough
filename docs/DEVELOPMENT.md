@@ -43,6 +43,7 @@ python tests/launch_maya_tests.py --maya "PATH_TO_MAYA_EXECUTABLE" --suite insta
 python tests/launch_maya_tests.py --maya "PATH_TO_MAYA_EXECUTABLE" --suite cold-start
 python tests/launch_maya_tests.py --maya "PATH_TO_MAYA_EXECUTABLE" --suite gui
 python tests/launch_maya_tests.py --maya "PATH_TO_MAYA_EXECUTABLE" --suite regressions
+python tests/launch_maya_tests.py --maya "PATH_TO_MAYA_EXECUTABLE" --suite multicut
 ```
 
 Replace the placeholder with the actual Maya executable. Run installer before cold-start with the same executable, `--output` and `--language`. Optional: `--language en_US`, `--output DIRECTORY`, `--timeout 240`. Reports record actual UI language. `HTOOLS_TEST_PACKAGE` optionally selects a generated source ZIP for the GUI suite instead of the checkout.

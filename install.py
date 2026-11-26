@@ -12,7 +12,7 @@ import tempfile
 import uuid
 
 PRODUCT = 'HTools_QuadDrawThrough'
-VERSION = '1.0.1'
+VERSION = '1.0.2'
 
 
 def path_text(value):
@@ -36,7 +36,7 @@ def read_manifest(source):
     with io.open(os.path.join(source,'package_manifest.json'),'r',encoding='utf-8') as stream:
         manifest=json.load(stream)
     if manifest.get('product')!=PRODUCT or manifest.get('version')!=VERSION:
-        raise RuntimeError('安装包信息不匹配，请完整解压 1.0.1 安装包。')
+        raise RuntimeError('安装包信息不匹配，请完整解压 1.0.2 安装包。')
     return manifest
 
 

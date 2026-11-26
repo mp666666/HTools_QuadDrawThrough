@@ -1,5 +1,10 @@
 # Changelog / 版本记录
 
+## 1.0.2 — 2026-11-26
+
+- When switching from Quad Draw to Multi-Cut over a Live reference, the native tool initializes with the editable low-poly object so its retopology overlay stays visible.
+- 从 Quad Draw 切到多切割时，原生工具在启动时即取得当前低模。在 Live 高模遮挡下，仍能看见拓扑叠色和边线。
+
 ## 1.0.1 — 2026-11-26
 
 - Preserve the low-poly target across Quad Draw / Multi-Cut transitions, including component selections and late native refreshes, without replaying tool commands.
