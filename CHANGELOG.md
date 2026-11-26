@@ -2,8 +2,13 @@
 
 ## 1.0.2 — 2026-11-26
 
-- When switching from Quad Draw to Multi-Cut over a Live reference, the native tool initializes with the editable low-poly object so its retopology overlay stays visible.
-- 从 Quad Draw 切到多切割时，原生工具在启动时即取得当前低模。在 Live 高模遮挡下，仍能看见拓扑叠色和边线。
+- Switching from Quad Draw to Multi-Cut with the Tab marking menu now passes the editable mesh to Multi-Cut before it initializes. Low-poly edges and the retopology overlay stay visible through the Live surface.
+- Multi-Cut keeps the same mesh when the selection is empty, contains low-poly components, contains only the Live reference, or includes both meshes. Returning to Quad Draw keeps that mesh editable.
+- Verified in Chinese Maya 2018 and 2027 with Object X symmetry. A mirrored cut took the low mesh from 9 to 11 faces while the Live mesh kept its 36 faces.
+
+- 从四边形绘制的 Tab 菜单切到多切割时，工具会在初始化前取得当前低模。即使 Live 高模挡在前面，低模的边线和拓扑叠色也能保持可见。
+- 选择为空、仅选低模组件、仅选 Live 高模或高低模混选时，都能继续切同一低模。切回四边形绘制后也能继续编辑它。
+- 已在中文版 Maya 2018 和 2027 验证对象 X 对称切割。测试中低模从 9 面变成 11 面，Live 高模保持 36 面。
 
 ## 1.0.1 — 2026-11-26
 
