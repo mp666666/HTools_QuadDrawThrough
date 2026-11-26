@@ -1,5 +1,17 @@
 # Changelog / 版本记录
 
+## 1.0.1 — 2026-11-26
+
+- Preserve the low-poly target across Quad Draw / Multi-Cut transitions, including component selections and late native refreshes, without replaying tool commands.
+- Allow unpaired vertices to move, relax and weld on the picked side while retaining valid symmetry pairs.
+- Increase the pick-radius limit from 30 to 300 screen pixels.
+- Enable the title-bar close button; closing settings keeps the helper active.
+
+- 修复 Quad Draw / 多切割切换时丢失低模的问题，覆盖点组件选择和延迟刷新，不重复执行工具命令。
+- 无对称配对时优先编辑当前侧，支持拖动、松弛和焊接；有效配对继续同步。
+- 点拾取上限从 30 扩大到 300 屏幕像素。
+- 修复标题栏关闭按钮；关闭设置窗口保持辅助状态。
+
 ## 1.0.0 — 2026-11-19
 
 Initial public release. Displayed version: **1.0**.

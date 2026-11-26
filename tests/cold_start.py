@@ -27,7 +27,7 @@ def run():
         import qd_through
         installed=os.path.join(cmds.internalVar(userScriptDir=True),'HTools_QuadDrawThrough')
         assert os.path.realpath(qd_through.__file__).startswith(os.path.realpath(installed)+os.sep)
-        assert qd_through.__version__=='1.0.0'
+        assert qd_through.__version__=='1.0.1'
         assert qd_through.interaction.ACTIVE is not None
         mel.eval('HTools_QuadDrawThroughSettings;')
         assert qd_through.ui.WINDOW.isVisible()

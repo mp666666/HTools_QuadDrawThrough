@@ -28,7 +28,7 @@ class ApplyStroke(om.MPxCommand):
 
 
 def initializePlugin(obj):
-    om.MFnPlugin(obj, 'HTools_QuadDrawThrough', '1.0.0', 'Any').registerCommand(
+    om.MFnPlugin(obj, 'HTools_QuadDrawThrough', '1.0.1', 'Any').registerCommand(
         'qdtApplyStroke', ApplyStroke)
 
 

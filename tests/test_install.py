@@ -26,7 +26,7 @@ INSTALL=BOOT['_load_installer'](ROOT)
 
 class InstallationTests(unittest.TestCase):
     def test_standalone_mel_contains_current_complete_python_payload(self):
-        filename=os.path.join(ROOT,'HTools_QuadDrawThrough_v1.0_Install.mel')
+        filename=os.path.join(ROOT,'HTools_QuadDrawThrough_v1.0.1_Install.mel')
         with io.open(filename,'r',encoding='ascii') as stream:
             lines=[line.strip() for line in stream]
         code=''.join(json.loads(line[2:] if line.startswith('+ ') else line)
@@ -66,7 +66,7 @@ class InstallationTests(unittest.TestCase):
             module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
         actual=module._path_text(module.__file__)
         self.assertEqual(os.path.realpath(os.path.dirname(actual)),os.path.realpath(source))
-        self.assertEqual(module._load_installer(source)['read_manifest'](source)['version'],'1.0.0')
+        self.assertEqual(module._load_installer(source)['read_manifest'](source)['version'],'1.0.1')
 
     def test_python2_installer_namespace_survives_unicode_path_and_garbage_collection(self):
         folder=tempfile.mkdtemp(prefix='install_namespace_',dir=OUTPUT)
@@ -75,7 +75,7 @@ class InstallationTests(unittest.TestCase):
             shutil.copy2(os.path.join(ROOT,name),os.path.join(source,name))
         namespace=BOOT['_load_installer'](source)
         gc.collect()
-        self.assertEqual(namespace['read_manifest'](source)['version'],'1.0.0')
+        self.assertEqual(namespace['read_manifest'](source)['version'],'1.0.1')
 
     def test_universal_and_specific_runtime_packages(self):
         universal=INSTALL['read_manifest'](ROOT)
@@ -104,7 +104,7 @@ class InstallationTests(unittest.TestCase):
         for name in ('install.py','HTools_QuadDrawThrough_Install_v10.py'):
             with open(os.path.join(ROOT,name),'rb') as stream:
                 compile(stream.read(),name,'exec')
-        self.assertEqual(INSTALL['read_manifest'](stage)['version'],'1.0.0')
+        self.assertEqual(INSTALL['read_manifest'](stage)['version'],'1.0.1')
         with open(os.path.join(ROOT,'LICENSE'),'rb') as expected:
             with open(os.path.join(stage,'LICENSE'),'rb') as installed:
                 self.assertEqual(installed.read(),expected.read())

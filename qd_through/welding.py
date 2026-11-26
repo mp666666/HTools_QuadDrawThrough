@@ -24,8 +24,6 @@ def plan(points, updates, source, view, radius, world_radius, symmetry=None,visi
         if shown and distance <= radius and (origin-p).length() <= world_radius:
             if visible is not None and not visible(j):
                 continue
-            if symmetry and j not in symmetry.pairs:
-                continue
             candidates.append((distance,(origin-p).length(),j))
     if not candidates:
         return updates, []

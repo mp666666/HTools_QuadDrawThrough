@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -12,6 +13,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 SUITES = {
+    "regressions": ("regression_gui", "regression_result_*.json"),
     "installer": ("standalone_install", "standalone_drop_*_result.json"),
     "gui": ("gui_smoke", "gui_result_*_v10.json"),
     "cold-start": ("cold_start", "cold_start_*_v10.json"),
@@ -21,6 +23,7 @@ SUITES = {
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--maya", required=True, type=Path, help="Full path to Maya's GUI executable")
+    parser.add_argument("--maya-year", type=int, help="Version year if the executable path does not contain Maya20xx")
     parser.add_argument("--suite", required=True, choices=sorted(SUITES))
     parser.add_argument("--output", type=Path, default=ROOT / "tests" / "_output")
     parser.add_argument("--language", default="en_US", choices=("en_US", "zh_CN", "ja_JP"))
@@ -29,6 +32,10 @@ def main():
     maya = args.maya.resolve()
     if not maya.is_file():
         parser.error("Maya executable not found: " + str(maya))
+    years=re.findall(r"maya[-_ ]?(20\d{2})",str(maya),re.IGNORECASE)
+    year=args.maya_year or (int(years[-1]) if years else None)
+    if year not in range(2018,2028):
+        parser.error("Pass --maya-year with the supported Maya version year (2018-2027)")
     output = args.output.resolve()
     tag = hashlib.sha256(str(maya).encode("utf-8")).hexdigest()[:12] + "_" + args.language
     profile = output / "profiles" / tag
@@ -37,11 +44,12 @@ def main():
     runs.mkdir(parents=True, exist_ok=True)
     # Maya may import Maya.env from the normal user profile if it is absent.
     # These directories belong only to this test launcher, including cold starts.
-    for year in range(2018, 2028):
-        for locale in ("", "zh_CN", "ja_JP"):
-            settings = profile / str(year) / locale
-            settings.mkdir(parents=True, exist_ok=True)
-            (settings / "Maya.env").write_text("", encoding="ascii")
+    # Creating older-version folders would trigger Maya's first-run preference
+    # migration dialog. Initialize only the executable's own year.
+    for locale in ("", "zh_CN", "ja_JP"):
+        settings = profile / str(year) / locale
+        settings.mkdir(parents=True, exist_ok=True)
+        (settings / "Maya.env").write_text("", encoding="ascii")
     run_dir = Path(tempfile.mkdtemp(prefix=args.suite + "_", dir=str(runs)))
     module, report_glob = SUITES[args.suite]
     startup = run_dir / "startup.mel"

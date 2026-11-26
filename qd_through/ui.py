@@ -38,9 +38,12 @@ class Window(QtWidgets.QDialog):
     def __init__(self):
         parent = wrapInstance(int(omui.MQtUtil.mainWindow()), QtWidgets.QWidget)
         super(Window,self).__init__(parent)
-        self.setWindowTitle('HTools_QuadDrawThrough 1.0 — Maya %s'%MAYA_YEAR)
+        self.setWindowTitle('HTools_QuadDrawThrough 1.0.1 — Maya %s'%MAYA_YEAR)
         self.setMinimumWidth(450)
-        self.setWindowFlags(self.windowFlags() & ~QtCore.Qt.WindowType.WindowContextHelpButtonHint)
+        self.setWindowFlags(QtCore.Qt.WindowType.Dialog |
+            QtCore.Qt.WindowType.WindowTitleHint |
+            QtCore.Qt.WindowType.WindowSystemMenuHint |
+            QtCore.Qt.WindowType.WindowCloseButtonHint)
         layout = QtWidgets.QVBoxLayout(self)
         intro = QtWidgets.QLabel('按原来的流程 Make Live → 选择低模 → Quad Draw。\n'
             '只需开启辅助，自动跟随高模、低模，不需要绑定。')
@@ -56,7 +59,7 @@ class Window(QtWidgets.QDialog):
         layout.addWidget(QtWidgets.QLabel('对称、Auto-weld 开关和容差：直接使用 Maya 原有设置。'))
         form = QtWidgets.QFormLayout()
         self.pick = QtWidgets.QSpinBox()
-        self.pick.setRange(3, 30)
+        self.pick.setRange(3, 300)
         self.pick.setValue(int(interaction.SETTINGS['pick_radius']))
         self.radius = QtWidgets.QSpinBox()
         self.radius.setRange(10, 250)

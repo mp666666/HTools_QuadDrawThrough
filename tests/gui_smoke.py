@@ -451,7 +451,7 @@ def run():
         assert loaded is True,(loaded,dialogs)
         assert dialogs and '安装成功' in dialogs[-1]['title'],dialogs
         import qd_through as updated
-        assert updated.__version__=='1.0.0'
+        assert updated.__version__=='1.0.1'
         installed=os.path.join(cmds.internalVar(userScriptDir=True),'HTools_QuadDrawThrough')
         assert os.path.realpath(updated.__file__).startswith(os.path.realpath(installed)+os.sep)
         result['installed']=installed

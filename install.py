@@ -12,7 +12,7 @@ import tempfile
 import uuid
 
 PRODUCT = 'HTools_QuadDrawThrough'
-VERSION = '1.0.0'
+VERSION = '1.0.1'
 
 
 def path_text(value):
@@ -36,7 +36,7 @@ def read_manifest(source):
     with io.open(os.path.join(source,'package_manifest.json'),'r',encoding='utf-8') as stream:
         manifest=json.load(stream)
     if manifest.get('product')!=PRODUCT or manifest.get('version')!=VERSION:
-        raise RuntimeError('安装包信息不匹配，请完整解压 1.0 安装包。')
+        raise RuntimeError('安装包信息不匹配，请完整解压 1.0.1 安装包。')
     return manifest
 
 
@@ -141,7 +141,7 @@ def setup_shelf():
     parents=set()
     for button in buttons:
         cmds.shelfButton(button,e=True,label=PRODUCT,imageOverlayLabel='QD OFF',
-            image='quadDraw_NEX32.png',annotation=PRODUCT+' 1.0 - single click toggle; double click settings',
+            image='quadDraw_NEX32.png',annotation=PRODUCT+' '+VERSION+' - single click toggle; double click settings',
             sourceType='python',command=prefix+'qd_through.toggle()',
             doubleClickCommand=prefix+'qd_through.show()')
         parents.add(cmds.shelfButton(button,q=True,parent=True))

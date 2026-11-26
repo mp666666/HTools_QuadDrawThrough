@@ -202,7 +202,65 @@ class PluginTests(unittest.TestCase):
             c.tool_changed()
         self.assertEqual(Mesh(cmds.ls(sl=True)[0]).name,c.low.name)
         self.assertTrue(cmds.undoInfo(q=True,undoQueueEmpty=True))
-        self.assertIsNone(c.quad_mesh)
+        self.assertEqual(c.quad_mesh.name,c.low.name)
+
+    def test_multicut_handoff_promotes_same_mesh_components_and_preserves_undo(self):
+        c=self.controller();c.quad_mesh=c.low;c.last_context='nexQuadDrawCtx1'
+        cmds.select(self.low+'.vtx[4]');cmds.flushUndo()
+        with mock.patch.object(cmds,'currentCtx',return_value='nexMultiCutCtx1'), \
+                mock.patch.object(native,'context_mesh',return_value=None):
+            c.tool_changed()
+        self.assertEqual(cmds.ls(sl=True,long=True),['|'+self.low])
+        self.assertTrue(cmds.undoInfo(q=True,undoQueueEmpty=True))
+        self.assertEqual(c.quad_mesh.name,c.low.name)
+
+    def test_multicut_handoff_repairs_same_mesh_highlight_but_keeps_valid_build(self):
+        c=self.controller();cmds.select(clear=True);cmds.hilite(self.low)
+        c.quad_mesh=c.low;c.last_context='nexQuadDrawCtx1'
+        with mock.patch.object(cmds,'currentCtx',return_value='nexMultiCutCtx1'), \
+                mock.patch.object(native,'context_mesh',return_value=None):
+            c.tool_changed()
+        self.assertEqual(Mesh(cmds.ls(sl=True)[0]).name,c.low.name)
+        cmds.select(self.low+'.vtx[4]');selected=cmds.ls(sl=True)
+        with mock.patch.object(native,'context_mesh',return_value=c.low.name), \
+                mock.patch.object(native,'select_for_tool') as restore:
+            c.repair_tool_target()
+            restore.assert_not_called()
+        self.assertEqual(cmds.ls(sl=True),selected)
+
+    def test_deferred_handoff_cannot_reselect_after_disable_other_tool_or_user_selection(self):
+        c=self.controller();c.quad_mesh=c.low;c.tool_callback=1
+        other=plane('explicit_other',0)
+        try:
+            with mock.patch.object(cmds,'currentCtx',return_value='nexMultiCutCtx1'), \
+                    mock.patch.object(native,'select_for_tool') as restore:
+                c.complete_handoff(c.handoff_token-1,'nexMultiCutCtx1')
+                c.complete_handoff(c.handoff_token,'selectSuperContext')
+                cmds.select(other)
+                c.complete_handoff(c.handoff_token,'nexMultiCutCtx1')
+                self.assertIsNone(c.quad_mesh)
+                c.quad_mesh=c.low;c.tool_callback=None
+                cmds.select(clear=True)
+                c.complete_handoff(c.handoff_token,'nexMultiCutCtx1')
+                restore.assert_not_called()
+        finally:c.tool_callback=None
+
+    def test_first_cut_press_repairs_late_native_target_reset_without_consuming_event(self):
+        c=self.controller();c.quad_mesh=c.low;c.tool_callback=1
+        c.pending_handoff=(c.handoff_token,'nexMultiCutCtx1')
+        cmds.select(self.low+'.vtx[4]')
+        event=interaction.QtGui.QMouseEvent(QtCore.QEvent.MouseButtonPress,
+            QtCore.QPointF(200,200),QtCore.Qt.LeftButton,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier)
+        try:
+            with mock.patch.object(cmds,'currentCtx',return_value='nexMultiCutCtx1'), \
+                    mock.patch.object(interaction,'quad_active',return_value=False), \
+                    mock.patch.object(native,'context_mesh',return_value=None), \
+                    mock.patch.object(c,'viewport',return_value=(self.view,self.widget)):
+                self.assertFalse(c.eventFilter(self.widget,event))
+            self.assertIsNone(c.pending_handoff)
+            self.assertIsNone(c.stroke)
+            self.assertEqual(cmds.ls(sl=True,long=True),['|'+self.low])
+        finally:c.tool_callback=None
 
     def test_multicut_handoff_respects_other_selection_highlight_and_tools(self):
         c=self.controller();other=plane('another_low',0)
@@ -621,6 +679,91 @@ class FeatureTests(unittest.TestCase):
         other=Mesh(plane('unrelated',0))
         with self.assertRaises(ValueError):
             Symmetry.read(other,other.points())
+
+    def test_unpaired_world_and_object_drag_edits_picked_side_and_undo(self):
+        for space in ('world','object'):
+            cmds.symmetricModelling(symmetry=False)
+            self.low=plane('asymmetric_'+space,0,4)
+            cmds.move(0.6,0.2,0,self.low+'.vtx[13]',relative=True)
+            mesh=Mesh(self.low);before=mesh.points()
+            cmds.symmetricModelling(symmetry=True,about=space,axis='x',tolerance=0.01)
+            c=self.controller()
+            self.assertTrue(c.begin(self.view,self.widget,252,204,1,False))
+            self.assertNotIn(13,c.stroke['symmetry'].pairs)
+            c.step(260,210,force=True);c.finish()
+            after=mesh.points()
+            self.assertGreater((after[13]-before[13]).length(),0.1)
+            self.assertLess((after[11]-before[11]).length(),1e-6)
+            self.assertTrue(cmds.symmetricModelling(q=True,symmetry=True))
+            cmds.undo();self.assertLess((mesh.points()[13]-before[13]).length(),1e-6)
+            cmds.redo();self.assertLess((mesh.points()[13]-after[13]).length(),1e-6)
+
+    def test_unpaired_relax_and_soft_selection_keep_primary_updates(self):
+        self.low=plane('asymmetric_relax',0,4)
+        cmds.move(0.6,0.2,0,self.low+'.vtx[13]',relative=True)
+        mesh=Mesh(self.low)
+        cmds.symmetricModelling(symmetry=True,about='world',axis='x',tolerance=0.01)
+        for soft in (False,True):
+            cmds.softSelect(softSelectEnabled=soft,softSelectDistance=2)
+            before=mesh.points();c=self.controller()
+            self.assertTrue(c.begin(self.view,self.widget,252,204,1,True))
+            c.step(256,204,force=True);c.finish()
+            self.assertGreater((mesh.points()[13]-before[13]).length(),0.01)
+            cmds.undo();self.assertLess((mesh.points()[13]-before[13]).length(),1e-6)
+
+    def test_partial_spatial_and_topology_maps_keep_unpaired_updates(self):
+        mesh=self.topology_low();points=mesh.points()
+        topo=Symmetry.read(mesh,points)
+        matrix=topo.matrix
+        spatial=Symmetry(points,matrix,0.01)
+        for symmetry in (spatial,topo):
+            del symmetry.pairs[13];del symmetry.pairs[11]
+            update={13:points[13]+om.MVector(0.4,0.1,0),6:points[6]+om.MVector(0.2,0.1,0)}
+            result=symmetry.apply(update,13)
+            self.assertLess((result[13]-update[13]).length(),1e-6)
+            self.assertNotIn(11,result)
+            self.assertIn(8,result)
+            self.assertEqual(symmetry.weld_pairs(13,18),[(13,18)])
+
+    def test_uninitialized_topology_drag_uses_current_mesh_without_changing_setting(self):
+        self.topology_low()
+        self.low=plane('unpaired_topology',0,4)
+        mesh=Mesh(self.low);before=mesh.points()
+        c=self.controller()
+        self.assertTrue(c.begin(self.view,self.widget,240,200,1,False))
+        self.assertIsNone(c.stroke['symmetry'])
+        c.step(250,210,force=True);c.finish()
+        self.assertGreater((mesh.points()[13]-before[13]).length(),0.1)
+        self.assertEqual(cmds.symmetricModelling(q=True,about=True),'topo')
+        self.assertTrue(cmds.symmetricModelling(q=True,symmetry=True))
+        cmds.undo();self.assertLess((mesh.points()[13]-before[13]).length(),1e-6)
+
+    def test_unpaired_weld_merges_only_current_side_and_is_undoable(self):
+        self.low=plane('asymmetric_weld',1,4)
+        cmds.move(0.6,0,0,self.low+'.vtx[13]',relative=True)
+        mesh=Mesh(self.low);before=mesh.points()
+        cmds.symmetricModelling(symmetry=True,about='world',axis='x',tolerance=0.01)
+        c=self.controller()
+        with mock.patch.object(native,'weld_settings',return_value=(True,10)):
+            self.assertTrue(c.begin(self.view,self.widget,252,200,1,False))
+            c.step(240,237,force=True)
+            self.assertEqual(c.stroke['weld_pairs'],[(13,18)])
+            self.assertLess((mesh.points()[11]-before[11]).length(),1e-6)
+            self.assertLess((mesh.points()[16]-before[16]).length(),1e-6)
+            c.finish()
+        self.assertEqual(mesh.fn.numVertices,24)
+        cmds.undo();self.assertEqual(mesh.fn.numVertices,25)
+        self.assertLess((mesh.points()[13]-before[13]).length(),1e-6)
+        cmds.redo();self.assertEqual(mesh.fn.numVertices,24)
+
+    def test_expanded_pick_radius_keeps_cursor_offset(self):
+        c=self.controller();before=c.low.points()
+        c.pick_radius=60
+        self.assertTrue(c.begin(self.view,self.widget,235,200,1,False))
+        self.assertEqual(c.stroke['seed'],4)
+        c.step(245,200,force=True);c.finish()
+        self.assertAlmostEqual(c.low.points()[4].x,before[4].x+0.5,places=5)
+        self.assertEqual(c.low.fn.numVertices,9)
 
     def test_empty_selection_object_world_symmetry_preserves_undo(self):
         mesh=Mesh(self.low)

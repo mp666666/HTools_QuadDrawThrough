@@ -42,6 +42,7 @@ If old mayapy lacks pip, prepare these packages with a compatible Python 2.7 env
 python tests/launch_maya_tests.py --maya "PATH_TO_MAYA_EXECUTABLE" --suite installer
 python tests/launch_maya_tests.py --maya "PATH_TO_MAYA_EXECUTABLE" --suite cold-start
 python tests/launch_maya_tests.py --maya "PATH_TO_MAYA_EXECUTABLE" --suite gui
+python tests/launch_maya_tests.py --maya "PATH_TO_MAYA_EXECUTABLE" --suite regressions
 ```
 
 Replace the placeholder with the actual Maya executable. Run installer before cold-start with the same executable, `--output` and `--language`. Optional: `--language en_US`, `--output DIRECTORY`, `--timeout 240`. Reports record actual UI language. `HTOOLS_TEST_PACKAGE` optionally selects a generated source ZIP for the GUI suite instead of the checkout.
@@ -51,3 +52,7 @@ Replace the placeholder with the actual Maya executable. Run installer before co
 Runtime and installer code must support Python 2.7 / 3. Builder and launcher use Python 3.8+. Edit Python source and rebuild the MEL; do not hand-edit the encoded payload.
 
 运行代码和安装入口兼容 Python 2.7 / 3，打包和启动器使用 Python 3.8+。修改 Python 源码后重新生成 MEL，不直接编辑内置编码内容。
+
+Use `--maya-year 2027` (or the tested year) when the executable path does not contain a Maya version. The `regressions` suite covers repeated tool switches, unmatched symmetry, extended picking and the native window-close command.
+
+程序路径不含 Maya 版本时，通过 `--maya-year 2027` 等参数指定。`regressions` 检查反复工具切换、非对称点、大范围拾取和原生窗口关闭命令。

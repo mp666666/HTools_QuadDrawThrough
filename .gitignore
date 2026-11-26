@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+dist/
+tests/_output/
+tests/vendor_wheels/
+*.log
+*.ma
+*.mb
+*.swp
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

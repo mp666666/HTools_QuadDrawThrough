@@ -67,13 +67,34 @@ def _shapes(nodes):
     return result
 
 
-def quad_mesh():
-    """The native build mesh can exist even when active selection is empty."""
-    if 'quaddraw' not in (cmds.currentCtx() or '').lower() or not mel.eval('exists nexCtx'):
+def context_mesh():
+    """Read the current native build object without altering the context."""
+    if not mel.eval('exists nexCtx'):
         return None
     current=mel.eval('nexCtx -q -appendMesh')
     build=_shapes([current] if isinstance(current,string_types) and current else [])
     return build[0] if len(build)==1 else None
+
+
+def quad_mesh():
+    """The native build mesh can exist even when active selection is empty."""
+    if 'quaddraw' not in (cmds.currentCtx() or '').lower():
+        return None
+    return context_mesh()
+
+
+def selection_allows(mesh):
+    """Do not replace an explicit selection/highlight on any other object."""
+    nodes=(cmds.ls(selection=True,objectsOnly=True,long=True) or [])
+    nodes+=(cmds.ls(hilite=True,long=True) or [])
+    name=mesh.name
+    for node in nodes:
+        try:
+            if mesh_path(node).fullPathName()!=name:
+                return False
+        except (RuntimeError,ValueError):
+            return False
+    return True
 
 
 def current_meshes():

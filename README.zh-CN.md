@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**1.0 · 适配目标 Maya 2018–2027 · MIT 许可证**
+**1.0.1 · 适配目标 Maya 2018–2027 · MIT 许可证**
 
 Maya 原生 **Quad Draw（四边形绘制）** 的可开关辅助工具。高模有厚度或叠层、遮住低模点时，仍可优先拾取和拖动，并可沿附近曲面松弛。保持 **Make Live → 选择低模 → Quad Draw** 的流程，无需删除内层或逐笔手动投射。
 ## 开发协助 / Development assistance
@@ -13,7 +13,7 @@ Developed, debugged, and tested with assistance from OpenAI CodexGPT.
 
 ## 安装
 
-1. 下载 [HTools_QuadDrawThrough_v1.0_Install.mel](HTools_QuadDrawThrough_v1.0_Install.mel)，在 GitHub 文件页点击 **Download raw file（下载原始文件）**，也可从源码 ZIP 中解压。
+1. 下载 [HTools_QuadDrawThrough_v1.0.1_Install.mel](HTools_QuadDrawThrough_v1.0.1_Install.mel)，在 GitHub 文件页点击 **Download raw file（下载原始文件）**，也可从源码 ZIP 中解压。
 2. 将 `.mel` 拖入 Maya 视口，出现成功提示和 **QD OFF / QD ON** 工具架按钮。
 3. **单击开关，双击设置**。关闭设置窗口不会停用辅助。
 
@@ -38,12 +38,14 @@ MEL 自带运行代码和许可证，可单独复制到其他电脑，不依赖�
 
 **辅助松弛**可独立关闭：关闭后 Shift 使用原生松弛，辅助拖点仍可用。Shift + 中键、其他修饰键和标记菜单继续由 Maya 处理。
 
-- **对称：**读取原生 World / Object X、Y、Z 设置。Topology 对称需先在当前低模中线边按原生方式初始化；拓扑修改导致配对失效时重新初始化。
+- **对称：**读取原生 World / Object X、Y、Z 设置。无可靠配对的点仍可编辑当前侧，只同步已确认的配对点。Topology 对称需先在当前低模中线边按原生方式初始化，才会同步另一侧。
 - **软选择：**读取原生模式、半径和衰减，取代面板的松弛半径。开启软选择时关闭辅助自动焊接。
 - **松弛：**读取原生 Auto-Lock / 内部 / 边界 / 全部设置，使用自定义求解器，手感不完全等同原生 Relax。
 - **快捷键：**在热键编辑器 **HTools** 分类搜索 `HTools_QuadDrawThroughToggle`、`HTools_QuadDrawThroughSettings`。安装只注册命令，不分配按键。
 
-面板可调点拾取范围、松弛半径、强度、贴合模式和偏移；范围为屏幕像素，偏移为厘米。“额外锁住边界点”可能排除所有可松弛顶点。小圆指针不表示笔刷范围。
+点拾取范围可调为 **3–300 屏幕像素**。面板还可调松弛半径、强度、贴合模式和偏移；偏移为厘米。“额外锁住边界点”可能排除所有可松弛顶点。小圆指针不表示笔刷范围。
+
+Quad Draw 与多切割之间切换会保留低模对象，包括空选择和点组件选择状态；明确选择其他网格时以用户选择为准。
 
 ## 兼容范围与限制
 

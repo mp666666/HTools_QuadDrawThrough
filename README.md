@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**1.0 · Maya 2018–2027 compatibility target · MIT**
+**1.0.1 · Maya 2018–2027 compatibility target · MIT**
 
 An optional helper for Maya's native **Quad Draw**. Pick and drag existing low-poly vertices hidden by thick or layered Live meshes, with optional local-surface relax. Keep the usual **Make Live → select low-poly → Quad Draw** workflow without removing inner layers or manually projecting each stroke.
 ## 开发协助 / Development assistance
@@ -12,7 +12,7 @@ An optional helper for Maya's native **Quad Draw**. Pick and drag existing low-p
 Developed, debugged, and tested with assistance from OpenAI CodexGPT.
 ## Install
 
-1. Download [HTools_QuadDrawThrough_v1.0_Install.mel](HTools_QuadDrawThrough_v1.0_Install.mel) with GitHub's **Download raw file** button, or extract it from the source ZIP.
+1. Download [HTools_QuadDrawThrough_v1.0.1_Install.mel](HTools_QuadDrawThrough_v1.0.1_Install.mel) with GitHub's **Download raw file** button, or extract it from the source ZIP.
 2. Drag the `.mel` into a Maya viewport. A success dialog and **QD OFF / QD ON** shelf button should appear.
 3. **Single-click** to toggle; **double-click** for settings. Closing settings keeps the helper active.
 
@@ -37,12 +37,14 @@ Make the high-poly polygon mesh **Live**, select the low-poly mesh, activate **Q
 
 The **辅助松弛** checkbox independently enables auxiliary relax. Turn it off to use native Shift relax while keeping assisted dragging. Native Shift + middle-drag, other modifiers and marking menus remain handled by Maya.
 
-- **Symmetry:** reads native World / Object X, Y, Z settings. Initialize native **Topology** symmetry on the current low-poly center edge first; reinitialize if topology changes invalidate its pairs.
+- **Symmetry:** reads native World / Object X, Y, Z settings. Unpaired vertices remain editable on the picked side; only verified pairs are mirrored. Initialize native **Topology** symmetry on the current low-poly center edge to synchronize both sides.
 - **Soft selection:** reads native mode, radius and falloff. It replaces the panel's relax radius. Assisted auto-weld is disabled while soft selection is enabled.
 - **Relax:** reads native Auto-Lock / Interior / Border / All modes, but uses a custom solver. Its feel is not identical to native Relax.
 - **Hotkeys:** find `HTools_QuadDrawThroughToggle` and `HTools_QuadDrawThroughSettings` under **HTools**. No keys are assigned automatically.
 
-The plugin UI is currently Chinese: **点拾取范围** = pick radius; **松弛半径** = relax radius; **松弛强度** = strength; **松弛贴合** = surface mode; **贴合偏移** = offset in centimeters; **额外锁住边界点** = additionally lock boundary vertices.
+The plugin UI is currently Chinese: **点拾取范围** = pick radius (3–300 screen pixels); **松弛半径** = relax radius; **松弛强度** = strength; **松弛贴合** = surface mode; **贴合偏移** = offset in centimeters; **额外锁住边界点** = additionally lock boundary vertices.
+
+Switching between Quad Draw and Multi-Cut retains the low-poly target, including empty and component selections. Explicit selection of another mesh takes priority.
 
 ## Compatibility and limits
 

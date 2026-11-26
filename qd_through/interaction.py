@@ -15,6 +15,7 @@ from . import bridge, native, welding, soft_selection
 from .visibility import FrontSurface
 from .local_relax import LocalRelax,prevent_flips,TriangleIndex
 from .symmetry import Symmetry
+from .topology import TopologyUnavailable
 
 ACTIVE = None
 CACHED_TARGETS = None
@@ -89,6 +90,8 @@ class Controller(QtCore.QObject):
         self.intercepting = False
         self.last_context = cmds.currentCtx() or ''
         self.quad_mesh = None
+        self.handoff_token = 0
+        self.pending_handoff = None
 
     def bind_meshes(self, low, targets):
         mesh=Mesh(low)
@@ -146,11 +149,14 @@ class Controller(QtCore.QObject):
             return
         self.last_context=cmds.currentCtx() or ''
         name=native.quad_mesh()
-        self.quad_mesh=Mesh(name) if name else None
+        if name:
+            self.quad_mesh=Mesh(name)
 
     def scene_changed(self,*unused):
         self.cancel()
         self.quad_mesh=None
+        self.handoff_token+=1
+        self.pending_handoff=None
         self.last_context=cmds.currentCtx() or ''
         self.tab_down=self.b_down=False
 
@@ -158,21 +164,52 @@ class Controller(QtCore.QObject):
         previous=self.last_context
         current=cmds.currentCtx() or ''
         self.last_context=current
+        self.handoff_token+=1
+        self.pending_handoff=None
         self.cancel()
         self.tab_down=self.b_down=False
         if 'quaddraw' in current.lower():
+            if not any(tool in previous.lower() for tool in ('quaddraw','multicut')):
+                self.quad_mesh=None
             self.remember_quad_mesh()
+            if 'multicut' in previous.lower():
+                self.handoff(current)
         elif 'quaddraw' in previous.lower() and 'multicut' in current.lower():
-            # Quad Draw owns appendMesh separately from active selection.
-            # Multi-Cut cannot inherit that empty-selection editing state.
-            if self.quad_mesh and not cmds.ls(selection=True) and not cmds.ls(hilite=True):
-                try:
-                    native.select_for_tool(self.quad_mesh)
-                except (RuntimeError,ValueError):
-                    pass  # Deleted/replaced mesh: never select a stale object.
-            self.quad_mesh=None
+            self.handoff(current)
         else:
             self.quad_mesh=None
+
+    def repair_tool_target(self):
+        mesh=self.quad_mesh
+        if mesh is None:
+            return
+        try:
+            if not native.selection_allows(mesh):
+                self.quad_mesh=None
+                return
+            build=native.context_mesh()
+            if build:
+                if build!=mesh.name:self.quad_mesh=None
+                return
+            # Component selections on the same low mesh also lose appendMesh.
+            # Promote only this target; never restart or replay a tool command.
+            native.select_for_tool(mesh)
+        except (RuntimeError,ValueError):
+            self.quad_mesh=None
+
+    def handoff(self,context):
+        self.repair_tool_target()
+        if self.tool_callback is not None and self.quad_mesh is not None:
+            token=self.handoff_token
+            self.pending_handoff=(token,context)
+            # Native deferred selection updates may run after PostToolChanged.
+            # One guarded check preserves the target without a polling timer.
+            QtCore.QTimer.singleShot(0,lambda:self.complete_handoff(token,context))
+
+    def complete_handoff(self,token,context):
+        if (self.tool_callback is not None and token==self.handoff_token and
+                cmds.currentCtx()==context):
+            self.repair_tool_target()
 
     def correct_selection(self):
         """Do not edit the bound mesh after the user selects another build mesh."""
@@ -191,6 +228,9 @@ class Controller(QtCore.QObject):
     def stop(self,preserve_cache=False):
         global CACHED_TARGETS
         self.cancel()
+        self.handoff_token+=1
+        self.quad_mesh=None
+        self.pending_handoff=None
         if self.targets:
             if preserve_cache and self.auto_bind and self.targets._surfaces is not None:
                 clear_cache()
@@ -321,9 +361,13 @@ class Controller(QtCore.QObject):
             relax_allowed=connected.intersection(relax_allowed)
         origin, normal = view_ray(view, x, y)
         before = self.low.points(False)
-        symmetry = Symmetry.read(self.low,points)
+        try:
+            symmetry = Symmetry.read(self.low,points)
+        except TopologyUnavailable:
+            symmetry = None
+            self.status('Topology 尚无有效配对：按当前侧编辑；初始化原生拓扑对称后可同步另一侧。')
         if symmetry and seed not in symmetry.pairs:
-            raise ValueError('该点没有可确认的对称点，请检查低模对称性或 Maya 对称容差。')
+            self.status('当前点没有可靠对称配对：优先编辑当前侧，只同步已确认的配对点。')
         weld_enabled,weld_tolerance = native.weld_settings()
         soft_weights=soft_selection.weights(self.low,seed)
         if soft_weights is not None:
@@ -511,6 +555,13 @@ class Controller(QtCore.QObject):
             # button command runs, including meshes created since last stroke.
             if kind in (Event.KeyPress,Event.MouseButtonPress):
                 self.remember_quad_mesh()
+            if (kind==Event.MouseButtonPress and self.pending_handoff is not None and
+                    self.viewport(watched) is not None):
+                # A native idle update can arrive after our deferred check.
+                # Repair once before the first viewport press, then pass that
+                # exact event to the native tool; never replay the gesture.
+                pending,self.pending_handoff=self.pending_handoff,None
+                self.complete_handoff(*pending)
             if kind in (Event.KeyPress, Event.KeyRelease):
                 if event.key() == Qt.Key.Key_Tab:
                     self.tab_down = kind == Event.KeyPress

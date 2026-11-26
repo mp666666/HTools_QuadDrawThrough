@@ -44,7 +44,7 @@ def onMayaDroppedPythonFile(*args):
         destination=entry['install'](source)
         with io.open(logfile,'w',encoding='utf-8') as stream:
             stream.write('SUCCESS\nInstalled: '+destination+'\n')
-        cmds.confirmDialog(title='HTools_QuadDrawThrough 1.0 安装成功',
+        cmds.confirmDialog(title='HTools_QuadDrawThrough 1.0.1 安装成功',
             message='已安装到：\n'+destination+'\n\n'
                 '工具架：单击开关，双击设置。\n安装后可移动或删除解压目录。',button=['确定'])
         return True

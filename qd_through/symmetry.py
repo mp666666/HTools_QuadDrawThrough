@@ -58,7 +58,12 @@ class Symmetry(object):
         result, visited = {}, set()
         preferred = self.original[seed] - self.original[seed]*self.matrix
         for i in sorted(updates):
-            if i in visited or i not in self.pairs:
+            if i in visited:
+                continue
+            if i not in self.pairs:
+                # Lack of a reliable mirror must never discard the picked side.
+                result[i] = om.MPoint(updates[i])
+                visited.add(i)
                 continue
             j = self.pairs[i]
             visited.update((i,j))
@@ -81,7 +86,7 @@ class Symmetry(object):
     def weld_pairs(self, source, target):
         a,b = self.pairs.get(source),self.pairs.get(target)
         if a is None or b is None:
-            return []
+            return [(source,target)]
         pairs = [(source,target)]
         if {a,b} != {source,target}:
             pairs.append((a,b))
@@ -102,7 +107,11 @@ class TopologySymmetry(Symmetry):
     def apply(self,updates,seed):
         result,visited={},set()
         for i in sorted(updates):
-            if i in visited or i not in self.pairs:
+            if i in visited:
+                continue
+            if i not in self.pairs:
+                result[i]=om.MPoint(updates[i])
+                visited.add(i)
                 continue
             j=self.pairs[i]
             visited.update((i,j))

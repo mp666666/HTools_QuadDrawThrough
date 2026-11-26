@@ -15,10 +15,14 @@ import maya.api.OpenMaya as om
 from .geometry import mesh_path
 
 
+class TopologyUnavailable(ValueError):
+    """No native topology map belongs to this low mesh yet."""
+
+
 def native_map(mesh):
     active = cmds.symmetricModelling(query=True,topoSymmetry=True)
     if not active or mesh_path(active).node() != mesh.path.node():
-        raise ValueError('请先在当前低模上选择中线边，启用 Maya Topology 对称。')
+        raise TopologyUnavailable('请先在当前低模上选择中线边，启用 Maya Topology 对称。')
     count = mesh.fn.numVertices
     selected = legacy.MSelectionList()
     legacy.MGlobal.getActiveSelectionList(selected)
